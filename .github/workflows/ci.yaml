@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/determinate-nix-action@v3.25.0
+      - name: build
+        run: |
+          nix build .#default --out-link image
+          nix build .#ci-tools --out-link tools
+          echo "$PWD/tools/bin" >> "$GITHUB_PATH"
+          echo "$PWD/tools/libexec" >> "$GITHUB_PATH"
+      - name: smoke test
+        run: |
+          docker load < image
+          ./test/smoke.sh ghcr.io/jhofer-cloud/tang:build
+      - name: release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/release.sh "$(readlink -f image)"

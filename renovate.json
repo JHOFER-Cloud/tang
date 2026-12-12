@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>JHOFER-Cloud/renovate-presets//default"],
+  "reviewers": ["ojsef39"],
+  "nix": {
+    "enabled": true
+  },
+  "packageRules": [
+    {
+      "description": "Each nixpkgs bump can publish an image; once a week is enough",
+      "matchManagers": ["nix"],
+      "matchDepNames": ["nixpkgs"],
+      "schedule": ["before 6am on monday"],
+      "automerge": true,
+      "automergeType": "pr"
+    }
+  ]
+}
